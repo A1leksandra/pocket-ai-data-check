@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Data Check — прототип</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sage: #6b7f6e; --moss: #a7b8a7; --mist: #d9e1d9; --ivory: #f4efe8; --sand: #c9bdaf;
+    --bg: #f1ece4; --card: #f7f3ee; --ink: #1f2420; --text: #3a403b; --muted: #7d827d; --line: #e4ded5; --clay: #9c6b4e;
+    --shadow: 0 10px 30px rgba(84, 74, 62, 0.08), 0 2px 6px rgba(84, 74, 62, 0.05);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.6 Inter, ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif; color: var(--text); background: var(--bg); }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 56px 24px 64px; }
+  .hero { text-align: center; margin-bottom: 34px; }
+  h1 { font-size: 44px; font-weight: 300; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink); margin: 0; }
+  .kicker { font-size: 13px; font-weight: 400; letter-spacing: 0.5em; text-transform: uppercase; color: var(--text); margin: 10px 0 0; }
+  .panel { background: var(--card); border-radius: 24px; padding: 26px 28px; box-shadow: var(--shadow); border: 1px solid rgba(255, 255, 255, 0.7); }
+  .lead { max-width: 860px; margin: 0 auto 8px; text-align: center; }
+  .flow { color: var(--muted); font-size: 13px; margin: 0; text-align: center; }
+  h2 { font-size: 12px; font-weight: 500; letter-spacing: 0.22em; text-transform: uppercase; color: var(--text); margin: 0 0 18px; }
+  .tabs { display: flex; margin: 26px auto 18px; width: fit-content; max-width: 100%; overflow-x: auto; background: var(--card); border-radius: 18px; box-shadow: var(--shadow); border: 1px solid rgba(255, 255, 255, 0.7); }
+  .tab { background: transparent; border: 0; border-right: 1px solid var(--line); padding: 12px 22px; font: inherit; font-size: 14px; color: var(--text); cursor: pointer; white-space: nowrap; text-align: center; }
+  .tab:last-child { border-right: 0; }
+  .tab small { display: block; font-size: 12px; color: var(--muted); }
+  .tab[aria-selected="true"] { background: var(--sage); color: #fff; }
+  .tab[aria-selected="true"] small { color: var(--mist); }
+  .tab:focus-visible, .btn:focus-visible, summary:focus-visible { outline: 2px solid var(--sage); outline-offset: 3px; }
+  .reality { display: flex; gap: 14px; align-items: flex-start; background: #e6ebe4; border-radius: 18px; padding: 16px 20px; margin-bottom: 18px; box-shadow: var(--shadow); font-size: 14px; }
+  .reality .dot { flex: 0 0 10px; height: 10px; border-radius: 50%; background: var(--sage); margin-top: 7px; }
+  .reality b { font-weight: 600; color: var(--ink); }
+  .grid { display: grid; grid-template-columns: 1.25fr 1.15fr 0.85fr; gap: 18px; align-items: start; }
+  .col { min-width: 0; overflow-x: auto; }
+  .meta { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 8px 14px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.late td { color: #b0b3ae; }
+  tr.hl td { background: #e8ede6; }
+  .truth { display: block; font-size: 11.5px; color: var(--muted); }
+  .small { font-size: 13px; color: var(--muted); margin-top: 10px; }
+  .step { padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .step:first-of-type { padding-top: 0; }
+  .step:last-child { border-bottom: 0; padding-bottom: 0; }
+  .step-h { font-size: 15px; font-weight: 600; color: var(--ink); margin-bottom: 8px; }
+  .check { display: grid; grid-template-columns: 82px 1fr; gap: 10px; padding: 5px 0; font-size: 14px; }
+  .st { font-size: 12px; font-weight: 600; }
+  .st.ok { color: var(--sage); }
+  .st.bad { color: var(--clay); }
+  details { margin-top: 6px; font-size: 13px; }
+  summary { cursor: pointer; color: var(--sage); font-weight: 500; }
+  pre { white-space: pre-wrap; word-break: break-word; font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; background: #eee9e2; color: var(--text); border-radius: 12px; padding: 10px 12px; margin: 6px 0 0; }
+  .phone { max-width: 300px; margin: 0 auto; border-radius: 34px; padding: 22px 16px; min-height: 420px; background: var(--ivory); box-shadow: inset 0 0 0 1px var(--line); }
+  .phone .bar { text-align: center; font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+  .card { background: #fff; border-radius: 16px; padding: 14px; margin-bottom: 10px; font-size: 13.5px; box-shadow: 0 4px 14px rgba(84, 74, 62, 0.07); }
+  .card .lbl { font-size: 12px; font-weight: 600; color: var(--sage); margin-bottom: 4px; }
+  .card.warn .lbl { color: var(--clay); }
+  .card .big { font-size: 28px; font-weight: 500; color: var(--ink); margin: 2px 0; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  .card .m { color: var(--muted); font-size: 12.5px; }
+  .btns { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .btn { border: 1px solid #cfc8bf; border-radius: 999px; padding: 7px 16px; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; background: transparent; color: var(--ink); }
+  .btn.primary { background: var(--sage); border-color: var(--sage); color: #fff; box-shadow: 0 6px 14px rgba(107, 127, 110, 0.3); }
+  .btn:hover { filter: brightness(0.97); }
+  .old { margin-top: 18px; font-size: 13px; color: var(--muted); }
+  .old q { display: block; color: var(--text); font-style: italic; margin: 4px 0; }
+  .reset { margin-top: 14px; text-align: center; }
+  .summary { margin-top: 18px; overflow-x: auto; }
+  .notes { margin: 26px auto 0; font-size: 12.5px; color: var(--muted); max-width: 860px; text-align: center; }
+  .notes p { margin: 0 0 4px; }
+  @media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } .panel { padding: 22px 20px; } h1 { font-size: 30px; } .kicker { letter-spacing: 0.3em; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <h1>AI Data Check</h1>
+    <p class="kicker">Прототип</p>
+  </div>
+  <div class="panel">
+    <p class="lead">Перш ніж показати користувачу цифри, фіча перевіряє, чи дані повні й правильні. Код шукає проблеми й рахує суми. Модель Lite викликається лише тоді, коли є кандидат: оцінює його й пише коротке пояснення. Нічого не змінюється без згоди користувача.</p>
+    <p class="flow">Input → перевірки коду → Lite (лише якщо є кандидат) → код збирає результат → екран користувача</p>
+  </div>
+
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div id="reality"></div>
+  <div class="grid">
+    <section class="col panel"><h2>01. Input</h2><div id="input"></div></section>
+    <section class="col panel"><h2>02. Обробка</h2><div id="proc"></div></section>
+    <section class="col panel"><h2>03. Output</h2><div id="out"></div></section>
+  </div>
+
+  <div class="summary panel">
+    <h2>04. Підсумок</h2>
+    <div id="sumtable"></div>
+  </div>
+
+  <div class="notes">
+    <p>Дані — синтетичний датасет Pocket (Data #1.a–c), без змін. Перевірки й усі суми рахує код на цій сторінці.</p>
+    <p>Відповіді Lite заздалегідь згенеровані Claude за показаним промптом; у продукті їх генерує Lite. Модель повертає шаблон із плейсхолдерами, числа підставляє код.</p>
+    <p>Токени — оцінка (≈ 4 символи на токен для англійського тексту й JSON, ≈ 2,5 для кирилиці). Lite: $0,35 / $1,50 за 1 млн вхідних / вихідних токенів.</p>
+  </div>
+</div>
+
+<script>
+const DATA = {"cases": [{"userId": "U0002", "country": "DE", "goal": "saving", "bank": true, "firstRenewal": "paid", "cancelDate": null, "cancelReason": null, "genDate": "2026-09-08", "windowStart": "2026-08-26", "insight": {"id": "I0002", "type": "spending_summary", "category": "All categories", "claimed": 71.55, "text": "In the last 14 days you spent $71.55 in total. That is above your usual pace - review your top category.", "feedback": "thumbs_up"}, "transactions": [{"id": "E00027", "date": "2026-08-26", "merchant": "Metro ticket", "amount": 11.17, "category": "Transport", "imported": "2026-08-26", "truthDuplicateOf": null}, {"id": "E00028", "date": "2026-08-28", "merchant": "Bolt", "amount": 34.2, "category": "Transport", "imported": "2026-08-28", "truthDuplicateOf": null}, {"id": "E00029", "date": "2026-09-01", "merchant": "Mall Shop", "amount": 26.18, "category": "Shopping", "imported": "2026-09-01", "truthDuplicateOf": null}], "syncFailed": [], "laterCorrections": [], "sameDayRepeatsHistory": 0, "userTickets": []}, {"userId": "U0014", "country": "UK", "goal": "saving", "bank": true, "firstRenewal": "cancelled", "cancelDate": "2026-08-18", "cancelReason": "missing_transactions", "genDate": "2026-08-01", "windowStart": "2026-07-19", "insight": {"id": "I0017", "type": "spending_summary", "category": "All categories", "claimed": 151.39, "text": "In the last 14 days you spent $151.39 in total. That is above your usual pace - review your top category.", "feedback": "thumbs_down"}, "transactions": [{"id": "E00172", "date": "2026-07-23", "merchant": "Uber Eats", "amount": 18.21, "category": "Dining", "imported": "2026-08-04", "truthDuplicateOf": null}, {"id": "E00173", "date": "2026-07-23", "merchant": "Netflix", "amount": 14.61, "category": "Entertainment", "imported": "2026-08-01", "truthDuplicateOf": null}, {"id": "E00174", "date": "2026-07-23", "merchant": "Internet Plan", "amount": 38.17, "category": "Bills", "imported": "2026-08-04", "truthDuplicateOf": null}, {"id": "E00176", "date": "2026-07-31", "merchant": "IKEA", "amount": 58.68, "category": "Shopping", "imported": "2026-07-31", "truthDuplicateOf": null}, {"id": "E00177", "date": "2026-08-01", "merchant": "Zalando", "amount": 78.1, "category": "Shopping", "imported": "2026-08-01", "truthDuplicateOf": null}], "syncFailed": ["2026-07-27"], "laterCorrections": [{"txId": "E00177", "date": "2026-08-03", "merchant": "Zalando", "to": "Dining"}], "sameDayRepeatsHistory": 0, "userTickets": []}, {"userId": "U0048", "country": "ES", "goal": "subscriptions", "bank": true, "firstRenewal": "paid", "cancelDate": null, "cancelReason": null, "genDate": "2026-08-10", "windowStart": "2026-07-28", "insight": {"id": "I0043", "type": "category_spike", "category": "Groceries", "claimed": 106.84, "text": "Groceries spending is up: $106.84 in 14 days. Consider a weekly cap of $43.", "feedback": "thumbs_down"}, "transactions": [{"id": "E00653", "date": "2026-07-29", "merchant": "Cinema City", "amount": 19.29, "category": "Entertainment", "imported": "2026-07-29", "truthDuplicateOf": null}, {"id": "E00655", "date": "2026-08-01", "merchant": "Cafe Luna", "amount": 21.29, "category": "Dining", "imported": "2026-08-01", "truthDuplicateOf": null}, {"id": "E00656", "date": "2026-08-02", "merchant": "Mall Shop", "amount": 44.79, "category": "Shopping", "imported": "2026-08-02", "truthDuplicateOf": null}, {"id": "E00657", "date": "2026-08-02", "merchant": "Bolt", "amount": 32.48, "category": "Transport", "imported": "2026-08-02", "truthDuplicateOf": null}, {"id": "E00658", "date": "2026-08-03", "merchant": "Internet Plan", "amount": 79.11, "category": "Bills", "imported": "2026-08-03", "truthDuplicateOf": null}, {"id": "E00659", "date": "2026-08-07", "merchant": "Carrefour", "amount": 53.42, "category": "Groceries", "imported": "2026-08-07", "truthDuplicateOf": null}, {"id": "E00660", "date": "2026-08-07", "merchant": "Carrefour", "amount": 53.42, "category": "Groceries", "imported": "2026-08-07", "truthDuplicateOf": "E00659"}], "syncFailed": [], "laterCorrections": [], "sameDayRepeatsHistory": 0, "userTickets": [["2026-07-27", "Insight shows wrong amount"]]}, {"userId": "U0255", "country": "PL", "goal": "subscriptions", "bank": true, "firstRenewal": "cancelled", "cancelDate": "2026-07-21", "cancelReason": "wrong_spending_categories", "genDate": "2026-07-12", "windowStart": "2026-06-29", "insight": {"id": "I0215", "type": "category_spike", "category": "Shopping", "claimed": 37.76, "text": "Shopping spending is up: $37.76 in 14 days. Consider a weekly cap of $15.", "feedback": null}, "transactions": [{"id": "E03507", "date": "2026-07-04", "merchant": "Biedronka", "amount": 22.79, "category": "Groceries", "imported": "2026-07-04", "truthDuplicateOf": null}, {"id": "E03508", "date": "2026-07-05", "merchant": "Carrefour", "amount": 21.05, "category": "Shopping", "imported": "2026-07-05", "truthDuplicateOf": null}, {"id": "E03509", "date": "2026-07-09", "merchant": "Cafe Luna", "amount": 12.24, "category": "Dining", "imported": "2026-07-09", "truthDuplicateOf": null}, {"id": "E03510", "date": "2026-07-09", "merchant": "Auchan", "amount": 16.71, "category": "Shopping", "imported": "2026-07-09", "truthDuplicateOf": null}], "syncFailed": [], "laterCorrections": [{"txId": "E03510", "date": "2026-07-13", "merchant": "Auchan", "to": "Groceries"}], "sameDayRepeatsHistory": 1, "userTickets": []}], "merchantStats": {"Auchan": {"txByCategory": {"Groceries": 197, "Shopping": 44}, "corrections": [{"from": "Shopping", "to": "Groceries", "n": 22}]}, "Biedronka": {"txByCategory": {"Groceries": 215}, "corrections": [{"from": "Groceries", "to": "Dining", "n": 2}, {"from": "Groceries", "to": "Shopping", "n": 1}]}, "Bolt": {"txByCategory": {"Transport": 132, "Dining": 33}, "corrections": [{"from": "Dining", "to": "Transport", "n": 20}]}, "Cafe Luna": {"txByCategory": {"Dining": 196}, "corrections": [{"from": "Dining", "to": "Groceries", "n": 1}, {"from": "Dining", "to": "Shopping", "n": 1}, {"from": "Dining", "to": "Transport", "n": 1}]}, "Carrefour": {"txByCategory": {"Groceries": 178, "Shopping": 53}, "corrections": [{"from": "Shopping", "to": "Groceries", "n": 29}]}, "Cinema City": {"txByCategory": {"Entertainment": 106, "Dining": 25}, "corrections": [{"from": "Dining", "to": "Entertainment", "n": 14}]}, "IKEA": {"txByCategory": {"Shopping": 108, "Bills": 21}, "corrections": [{"from": "Bills", "to": "Shopping", "n": 12}]}, "Internet Plan": {"txByCategory": {"Bills": 96}, "corrections": [{"from": "Bills", "to": "Dining", "n": 1}]}, "Mall Shop": {"txByCategory": {"Shopping": 126}, "corrections": []}, "Metro ticket": {"txByCategory": {"Transport": 182}, "corrections": [{"from": "Transport", "to": "Dining", "n": 1}]}, "Netflix": {"txByCategory": {"Entertainment": 105}, "corrections": [{"from": "Entertainment", "to": "Dining", "n": 1}, {"from": "Entertainment", "to": "Transport", "n": 1}]}, "Uber Eats": {"txByCategory": {"Dining": 178, "Transport": 37}, "corrections": [{"from": "Transport", "to": "Dining", "n": 25}]}, "Zalando": {"txByCategory": {"Shopping": 114, "Bills": 24}, "corrections": [{"from": "Bills", "to": "Shopping", "n": 13}, {"from": "Shopping", "to": "Bills", "n": 1}, {"from": "Shopping", "to": "Dining", "n": 1}, {"from": "Shopping", "to": "Entertainment", "n": 1}]}}};
+
+const CAT_UA = { "Groceries": "Продукти", "Shopping": "Шопінг", "Dining": "Кафе й ресторани", "Transport": "Транспорт",
+  "Bills": "Рахунки", "Entertainment": "Розваги", "All categories": "Усі категорії" };
+const LITE_IN = 0.35 / 1e6, LITE_OUT = 1.50 / 1e6;
+const MIN_CORR = 10, MIN_SHARE = 0.9;
+const COUNTRY_UA = { DE: "Німеччина", UK: "Велика Британія", ES: "Іспанія", PL: "Польща" };
+
+const SYSTEM_PROMPT = `You are the data-check assistant in Pocket, a personal finance app.
+Rule-based checks have flagged a possible data issue for one user.
+Your job:
+1) Judge whether the flagged item is likely a real issue; give confidence 0-1.
+2) Write ONE short, friendly message for the user in their language (max 2 sentences) with one clear action.
+Rules:
+- Never calculate or invent amounts or dates. Use only the placeholders {amount}, {total}, {date}, {merchant}, {count}; the app fills them in.
+- Never say that data was changed. You only suggest; the user decides.
+- If confidence < 0.8, return "is_issue": false.
+Return JSON only.`;
+
+// Pre-generated Lite responses (see notes). Keyed by user id.
+const LITE_RESPONSES = {
+  U0014: { is_issue: true, confidence: 0.97, action: "reconnect_bank",
+    message: "Схоже, ваш банк не передавав операції з {date}, тож витрати за останні 2 тижні можуть бути неповними. Оновіть підключення — і ми перерахуємо ваш інсайт." },
+  U0048: { is_issue: true, confidence: 0.93, action: "merge_duplicate",
+    reason: "Identical amount, merchant and date, imported in the same sync; the user has no history of two same-day purchases at one merchant.",
+    message: "Дві покупки в {merchant} на {amount} за {date} схожі на одну операцію, яку банк передав двічі. Об'єднати їх?" },
+  U0255: { is_issue: true, confidence: 0.95, action: "recategorize", suggested_category: "Groceries",
+    reason: "Carrefour and Auchan are supermarkets; other users moved them from Shopping to Groceries in 29/29 and 22/22 corrections.",
+    message: "{merchant} — це супермаркети, тож {count} покупки на {total} схожі на «Продукти», а не на «Шопінг». Перенести їх?" }
+};
+
+const TITLES = ["Чисті дані", "Розрив синхронізації", "Дублікат", "Неправильна категорія"];
+
+const state = {};
+let current = 0;
+
+// ---------- helpers ----------
+const $ = (id) => document.getElementById(id);
+const money = (x) => "$" + x.toFixed(2).replace(".", ",");
+const dUA = (iso) => { const [y, m, d] = iso.split("-"); return `${d}.${m}.${y}`; };
+const dShort = (iso) => { const [, m, d] = iso.split("-"); return `${d}.${m}`; };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const estTokens = (text) => { let cyr = 0; for (const ch of text) if (/[Ѐ-ӿ]/.test(ch)) cyr++; return Math.ceil(cyr / 2.5 + (text.length - cyr) / 4); };
+const round2 = (x) => Math.round(x * 100) / 100;
+const fbText = (f) => f === "thumbs_up" ? "позитивна оцінка" : f === "thumbs_down" ? "негативна оцінка" : "без оцінки";
+
+function st(c) {
+  if (!state[c.userId]) state[c.userId] = { backfilled: false, syncLater: false, dup: null, cat: null };
+  return state[c.userId];
+}
+
+// ---------- checks (run on the data) ----------
+function visibleTx(c, s) {
+  return c.transactions.filter((t) => s.backfilled || t.imported <= c.genDate);
+}
+
+function checkSync(c) {
+  const hits = c.syncFailed.filter((d) => d >= c.windowStart && d <= c.genDate);
+  return { flagged: hits.length > 0, dates: hits };
+}
+
+function checkDuplicates(c) {
+  const groups = {};
+  for (const t of c.transactions.filter((t) => t.imported <= c.genDate)) {
+    const k = `${t.merchant}|${t.amount}|${t.date}`;
+    (groups[k] = groups[k] || []).push(t);
+  }
+  const pairs = Object.values(groups).filter((g) => g.length > 1);
+  return { flagged: pairs.length > 0, pairs };
+}
+
+function categoryRule(merchant, cat) {
+  const ms = DATA.merchantStats[merchant];
+  if (!ms) return null;
+  const from = ms.corrections.filter((r) => r.from === cat);
+  const n = from.reduce((a, r) => a + r.n, 0);
+  if (!n) return null;
+  const top = from.slice().sort((a, b) => b.n - a.n)[0];
+  return { merchant, from: cat, to: top.to, n, top: top.n, share: top.n / n, passes: n >= MIN_CORR && top.n / n >= MIN_SHARE };
+}
+
+function checkCategories(c) {
+  const items = [];
+  for (const t of c.transactions.filter((t) => t.imported <= c.genDate)) {
+    const r = categoryRule(t.merchant, t.category);
+    if (r && r.passes) items.push({ tx: t, rule: r });
+  }
+  return { flagged: items.length > 0, items };
+}
+
+function runChecks(c) {
+  return { sync: checkSync(c), dup: checkDuplicates(c), cat: checkCategories(c) };
+}
+
+// ---------- insight computed by code ----------
+function effectiveTx(c, s, checks) {
+  let tx = visibleTx(c, s).map((t) => ({ ...t }));
+  if (s.dup === "yes") {
+    const drop = new Set(checks.dup.pairs.flatMap((g) => g.slice(1).map((t) => t.id)));
+    tx = tx.filter((t) => !drop.has(t.id));
+  }
+  if (s.cat === "yes") {
+    const move = new Map(checks.cat.items.map((i) => [i.tx.id, i.rule.to]));
+    tx = tx.map((t) => (move.has(t.id) ? { ...t, category: move.get(t.id) } : t));
+  }
+  return tx;
+}
+
+function computeInsight(c, s, checks) {
+  const tx = effectiveTx(c, s, checks);
+  const total = round2(tx.reduce((a, t) => a + t.amount, 0));
+  const byCat = {};
+  tx.forEach((t) => (byCat[t.category] = round2((byCat[t.category] || 0) + t.amount)));
+  const topCat = Object.entries(byCat).sort((a, b) => b[1] - a[1])[0];
+  if (c.insight.type === "spending_summary") {
+    return { title: "Витрати за 14 днів", amount: total, text: `Найбільше — «${CAT_UA[topCat[0]]}»: ${money(topCat[1])}.` };
+  }
+  const cat = c.insight.category;
+  const amt = byCat[cat] || 0;
+  if (amt === 0) {
+    return { title: `Найбільша категорія — ${CAT_UA[topCat[0]]}`, amount: topCat[1],
+      text: `Витрат на «${CAT_UA[cat]}» за 14 днів не було.` };
+  }
+  const cap = Math.round((amt / 2) * 0.8);
+  return { title: `${CAT_UA[cat]} за 14 днів`, amount: amt, text: `Пропонуємо тижневий ліміт $${cap}.` };
+}
+
+// ---------- Lite call (payload + pre-generated response) ----------
+function litePayload(c, checks) {
+  if (checks.sync.flagged) {
+    return { lang: "uk", check: "sync_gap", bank_reported_gap_since: checks.sync.dates[0],
+      insight_window: `${c.windowStart}..${c.genDate}`, transactions_visible_in_window: visibleTx(c, { backfilled: false }).length };
+  }
+  if (checks.dup.flagged) {
+    const g = checks.dup.pairs[0];
+    return { lang: "uk", check: "possible_duplicate",
+      transactions: g.map((t) => ({ id: t.id, date: t.date, merchant: t.merchant, amount: t.amount, category: t.category, imported: t.imported })),
+      user_same_day_repeats_same_merchant_history: c.sameDayRepeatsHistory };
+  }
+  if (checks.cat.flagged) {
+    const rules = {};
+    checks.cat.items.forEach((i) => (rules[i.tx.merchant] = `${i.rule.from}→${i.rule.to}: ${i.rule.top}/${i.rule.n}`));
+    return { lang: "uk", check: "category",
+      transactions: checks.cat.items.map((i) => ({ id: i.tx.id, merchant: i.tx.merchant, amount: i.tx.amount, current_category: i.tx.category })),
+      community_corrections: rules, user_category_preferences: {} };
+  }
+  return null;
+}
+
+function liteCost(c, payload) {
+  const tin = estTokens(SYSTEM_PROMPT + "\n" + JSON.stringify(payload));
+  const tout = estTokens(JSON.stringify(LITE_RESPONSES[c.userId]));
+  return { tin, tout, cost: tin * LITE_IN + tout * LITE_OUT };
+}
+const usd5 = (x) => "$" + x.toFixed(5).replace(".", ",");
+
+function fillMessage(c, checks, msg) {
+  let vals = {};
+  if (checks.sync.flagged) vals = { date: dUA(checks.sync.dates[0]) };
+  else if (checks.dup.flagged) { const t = checks.dup.pairs[0][0]; vals = { merchant: t.merchant, amount: money(t.amount), date: dUA(t.date) }; }
+  else if (checks.cat.flagged) {
+    const it = checks.cat.items;
+    vals = { merchant: [...new Set(it.map((i) => i.tx.merchant))].join(" і "), count: it.length,
+      total: money(round2(it.reduce((a, i) => a + i.tx.amount, 0))) };
+  }
+  return msg.replace(/\{(\w+)\}/g, (m, k) => (k in vals ? vals[k] : m));
+}
+
+// ---------- render ----------
+function renderTabs() {
+  $("tabs").innerHTML = DATA.cases.map((c, i) => `
+    <button class="tab" role="tab" aria-selected="${i === current}" data-i="${i}">${i + 1}. ${TITLES[i]}<small>${c.userId}</small></button>`).join("");
+  document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => {
+    current = +b.dataset.i; history.replaceState(null, "", "#" + (current + 1)); render();
+  }));
+}
+
+function renderReality(c) {
+  const truthTx = c.transactions.filter((t) => !t.truthDuplicateOf);
+  const truths = {
+    U0002: "Сума правильна.",
+    U0014: `Насправді витрачено ${money(round2(truthTx.reduce((a, t) => a + t.amount, 0)))}: дві операції надійшли з банку вже після інсайту.`,
+    U0048: `Насправді на продукти витрачено ${money(c.insight.claimed / 2)}: одна операція врахована двічі.`,
+    U0255: "Насправді на шопінг витрачено $0: Carrefour і Auchan — супермаркети."
+  };
+  const outcome = c.firstRenewal === "paid" ? "Продовжив підписку."
+    : c.firstRenewal === "cancelled" ? `Скасував підписку ${dUA(c.cancelDate)}, причина — ${c.cancelReason}.` : "Оплата продовження не пройшла.";
+  $("reality").innerHTML = `<div class="reality"><span class="dot"></span><div><b>До фічі.</b> ${c.userId} (${COUNTRY_UA[c.country]}), ${dUA(c.genDate)} старий AI Insights показав
+    ${money(c.insight.claimed)} (${fbText(c.insight.feedback)}). ${truths[c.userId]} ${outcome}</div></div>`;
+}
+
+function renderInput(c, checks) {
+  const s = st(c);
+  const hl = new Set([...checks.dup.pairs.flatMap((g) => g.map((t) => t.id)), ...checks.cat.items.map((i) => i.tx.id)]);
+  const rows = c.transactions.slice().sort((a, b) => (a.date + a.id).localeCompare(b.date + b.id)).map((t) => {
+    const late = t.imported > c.genDate && !s.backfilled;
+    const cls = late ? "late" : hl.has(t.id) ? "hl" : "";
+    const imp = t.imported > c.genDate ? (s.backfilled ? `${dShort(t.imported)}` : `надійде ${dShort(t.imported)}`) : dShort(t.imported);
+    const truth = t.truthDuplicateOf ? `<span class="truth">розмітка аналітиків: дубль ${t.truthDuplicateOf}</span>` : "";
+    return `<tr class="${cls}"><td>${dShort(t.date)}</td><td>${esc(t.merchant)}${truth}</td><td>${CAT_UA[t.category]}</td>
+      <td class="num">${money(t.amount)}</td><td>${imp}</td></tr>`;
+  }).join("");
+  const sys = c.syncFailed.length ? `Подія системи: sync_failed ${dUA(c.syncFailed[0])} (операції з банку не надходять 3+ дні).` : "";
+  $("input").innerHTML = `
+    <div class="meta">Транзакції за ${dUA(c.windowStart)} – ${dUA(c.genDate)}, стан на ${dUA(c.genDate)}</div>
+    <table><thead><tr><th>Дата</th><th>Продавець</th><th>Категорія</th><th class="num">Сума</th><th>У Pocket</th></tr></thead>
+    <tbody>${rows}</tbody></table>
+    ${sys ? `<div class="small">${sys}</div>` : ""}`;
+}
+
+function renderProc(c, checks) {
+  const s = st(c);
+  const sy = checks.sync, du = checks.dup, ca = checks.cat;
+  const line = (ok, title, note) => `<div class="check"><span class="st ${ok ? "ok" : "bad"}">${ok ? "OK" : "Проблема"}</span>
+    <div><div>${title}</div><div class="d small" style="margin-top:0">${note}</div></div></div>`;
+  let html = `<div class="step"><div class="step-h">1. Перевірки коду</div>`;
+  html += line(!sy.flagged, "Синхронізація", sy.flagged
+    ? `Збій ${dUA(sy.dates[0])} у вікні інсайту: частини операцій може не бути.` : "Збоїв немає.");
+  html += line(!du.flagged, "Дублікати", du.flagged
+    ? du.pairs.map((g) => `${g[0].merchant} ${money(g[0].amount)} за ${dUA(g[0].date)} — ${g.length} однакові операції.`).join("<br>")
+    : "Однакових операцій немає.");
+  html += line(!ca.flagged, "Категорії", ca.flagged
+    ? ca.items.map((i) => `${i.tx.merchant}: «${CAT_UA[i.tx.category]}», але інші користувачі виправляли на «${CAT_UA[i.rule.to]}» у ${i.rule.top} з ${i.rule.n} випадків.`).join("<br>")
+    : "Розбіжностей з виправленнями інших користувачів немає.");
+  html += `</div>`;
+
+  const payload = litePayload(c, checks);
+  if (!payload) {
+    html += `<div class="step"><div class="step-h">2. Модель Lite</div><div class="small" style="margin-top:0">Не викликається: кандидатів немає. Вартість $0.</div></div>`;
+  } else {
+    const k = liteCost(c, payload);
+    html += `<div class="step"><div class="step-h">2. Модель Lite — 1 виклик</div>
+      <div class="small" style="margin-top:0">Отримує лише кандидата, повертає оцінку й текст-шаблон. ≈ ${k.tin} + ${k.tout} токенів, ≈ ${usd5(k.cost)}.</div>
+      <details><summary>Промпт</summary><pre>${esc(SYSTEM_PROMPT)}</pre></details>
+      <details><summary>Вхід моделі</summary><pre>${esc(JSON.stringify(payload, null, 1))}</pre></details>
+      <details><summary>Відповідь Lite</summary><pre>${esc(JSON.stringify(LITE_RESPONSES[c.userId], null, 1))}</pre></details></div>`;
+  }
+
+  const ins = computeInsight(c, s, checks);
+  let step3;
+  if (!payload) step3 = `Інсайт показано без змін: ${money(ins.amount)}.`;
+  else if (sy.flagged && !s.backfilled) step3 = `Сума прихована, доки дані неповні.${s.syncLater ? " Користувач відклав оновлення." : ""}`;
+  else if (sy.flagged) step3 = `Пропущені операції надійшли. Інсайт перераховано: ${money(ins.amount)}.`;
+  else if (du.flagged && !s.dup) step3 = "Чекаємо відповіді користувача. Суму до того не показуємо.";
+  else if (du.flagged && s.dup === "yes") step3 = `Дубль приховано, оригінал збережено. Інсайт: ${money(ins.amount)}.`;
+  else if (du.flagged) step3 = `Дані не змінено, відмову записано в метрику якості. Інсайт: ${money(ins.amount)}.`;
+  else if (ca.flagged && !s.cat) step3 = "Чекаємо відповіді користувача. Інсайт до того не показуємо.";
+  else if (ca.flagged && s.cat === "yes") step3 = `Категорії змінено. Шопінг — $0, тому показуємо найбільшу категорію: ${money(ins.amount)}.`;
+  else step3 = `Вибір користувача збережено для цих продавців. Інсайт: ${money(ins.amount)}.`;
+  html += `<div class="step"><div class="step-h">3. Код збирає результат</div><div>${step3}</div></div>`;
+  $("proc").innerHTML = html;
+}
+
+function renderOut(c, checks) {
+  const s = st(c);
+  const payload = litePayload(c, checks);
+  const resp = LITE_RESPONSES[c.userId];
+  const ins = computeInsight(c, s, checks);
+  const shown = `<div class="card"><div class="lbl">AI Insight</div><div>${ins.title}</div><div class="big">${money(ins.amount)}</div><div class="m">${ins.text}</div></div>`;
+  const hidden = (title, note) => `<div class="card"><div class="lbl">AI Insight</div><div>${title}</div><div class="big">—</div><div class="m">${note}</div></div>`;
+  const ask = (lbl, yes, no, yesAct, noAct) => `<div class="card warn"><div class="lbl">${lbl}</div><div>${fillMessage(c, checks, resp.message)}</div>
+    <div class="btns"><button class="btn primary" data-act="${yesAct}">${yes}</button>${no ? `<button class="btn" data-act="${noAct}">${no}</button>` : ""}</div></div>`;
+  const done = (lbl, note) => `<div class="card"><div class="lbl">${lbl}</div><div class="m">${note}</div></div>`;
+  let cards;
+
+  if (!payload) cards = done("Дані перевірено", "Усі операції на місці.") + shown;
+  else if (checks.sync.flagged) {
+    if (!s.backfilled) cards = ask("Перевірка даних", "Оновити підключення", s.syncLater ? "" : "Пізніше", "sync-yes", "sync-later")
+      + hidden(ins.title, "Сума з'явиться після оновлення даних з банку.");
+    else {
+      const arrived = c.transactions.filter((t) => t.imported > c.genDate);
+      cards = done("Дані оновлено", `Надійшло ${arrived.length} операції: ${arrived.map((t) => `${t.merchant} ${money(t.amount)}`).join(", ")}.`) + shown;
+    }
+  } else if (checks.dup.flagged) {
+    if (!s.dup) cards = ask("Можливий дубль", "Так, об'єднати", "Ні, це дві покупки", "dup-yes", "dup-no") + hidden(ins.title, "Сума з'явиться після вашої відповіді.");
+    else cards = (s.dup === "yes" ? done("Дубль об'єднано", "Оригінал збережено. Можна скасувати.") : done("Залишено обидві покупки", "Більше не питатимемо про цю пару.")) + shown;
+  } else {
+    if (!s.cat) cards = ask("Перевірте категорію", "Так, перенести", "Ні, залишити", "cat-yes", "cat-no") + hidden("Інсайт за категоріями", "З'явиться після вашої відповіді.");
+    else cards = (s.cat === "yes" ? done("Категорію змінено", "Carrefour і Auchan тепер у «Продуктах». Можна скасувати.") : done("Залишено «Шопінг»", "Ваш вибір збережено.")) + shown;
+  }
+
+  const changed = Object.values(s).some((v) => v);
+  $("out").innerHTML = `
+    <div class="phone"><div class="bar">Pocket · ${dUA(c.genDate)}</div>${cards}</div>
+    <div class="old">Старий AI Insights показав (${fbText(c.insight.feedback)}):<q>${esc(c.insight.text)}</q></div>
+    ${changed ? `<div class="reset"><button class="btn" data-act="reset">Почати спочатку</button></div>` : ""}`;
+  document.querySelectorAll("#out [data-act]").forEach((b) => b.addEventListener("click", () => act(c, b.dataset.act)));
+}
+
+function act(c, a) {
+  const s = st(c);
+  if (a === "sync-yes") s.backfilled = true;
+  if (a === "sync-later") s.syncLater = true;
+  if (a === "dup-yes") s.dup = "yes";
+  if (a === "dup-no") s.dup = "no";
+  if (a === "cat-yes") s.cat = "yes";
+  if (a === "cat-no") s.cat = "no";
+  if (a === "reset") state[c.userId] = null;
+  render();
+}
+
+function renderSummary() {
+  const rows = DATA.cases.map((c, i) => {
+    const checks = runChecks(c);
+    const payload = litePayload(c, checks);
+    const issue = checks.sync.flagged ? "збій синхронізації" : checks.dup.flagged ? "дубль" : checks.cat.flagged ? "хибна категорія" : "немає";
+    const fixed = computeInsight(c, { backfilled: true, syncLater: false, dup: "yes", cat: "yes" }, checks);
+    const truthTx = c.transactions.filter((t) => !t.truthDuplicateOf);
+    let truth;
+    if (c.insight.category === "All categories") truth = money(round2(truthTx.reduce((a, t) => a + t.amount, 0)));
+    else if (c.userId === "U0255") truth = "$0 (шопінг)";
+    else truth = money(round2(truthTx.filter((t) => t.category === c.insight.category).reduce((a, t) => a + t.amount, 0)));
+    const res = !payload ? `${money(fixed.amount)}, без змін`
+      : checks.sync.flagged ? `сума прихована → ${money(fixed.amount)} після оновлення`
+      : checks.dup.flagged ? `питає про дубль → ${money(fixed.amount)}`
+      : `питає про категорію → продукти ${money(fixed.amount)}`;
+    return `<tr><td>${i + 1}. ${c.userId}</td><td>${issue}</td><td class="num">${money(c.insight.claimed)}</td><td class="num">${truth}</td>
+      <td>${res}</td><td class="num">${payload ? 1 : 0}</td><td class="num">${payload ? usd5(liteCost(c, payload).cost) : "$0"}</td></tr>`;
+  }).join("");
+  $("sumtable").innerHTML = `<table><thead><tr><th>Кейс</th><th>Проблема</th><th class="num">Старий AI</th><th class="num">Правда</th>
+    <th>AI Data Check (за згоди користувача)</th><th class="num">Викликів Lite</th><th class="num">Вартість</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function render() {
+  const c = DATA.cases[current];
+  const checks = runChecks(c);
+  renderTabs();
+  renderReality(c);
+  renderInput(c, checks);
+  renderProc(c, checks);
+  renderOut(c, checks);
+}
+
+// Deep links: #2 opens case 2; #3:dup-yes also applies an action.
+(function initFromHash() {
+  const m = location.hash.match(/^#(\d)(?::([\w-]+))?$/);
+  if (!m) return;
+  const i = +m[1] - 1;
+  if (i >= 0 && i < DATA.cases.length) current = i;
+  if (m[2]) act(DATA.cases[current], m[2]);
+})();
+render();
+renderSummary();
+</script>
+</body>
+</html>
